@@ -1,0 +1,5 @@
+reproduced/
+__pycache__/
+*.aux
+*.out
+*.log
