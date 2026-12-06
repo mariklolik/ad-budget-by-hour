@@ -1,4 +1,7 @@
-reproduced/
+.bat_vendor/
+bat_cache/
+.ipynb_checkpoints/
+.venv/
 __pycache__/
 *.aux
 *.out

@@ -1,0 +1,62 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=19mm,headheight=14pt]{geometry}
+\usepackage{fontspec}
+\usepackage[russian]{babel}
+\setmainfont{PT Serif}
+\setsansfont{PT Sans}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{enumitem,microtype,fancyhdr,xcolor,hyperref}
+\definecolor{accent}{HTML}{244C68}
+\hypersetup{colorlinks=true,urlcolor=accent,linkcolor=accent,pdftitle={Курсовой проект. Основы монетизации в DS}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{3em}
+\setlist[enumerate]{leftmargin=*,itemsep=2pt,topsep=4pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily Основы монетизации в DS}
+\fancyhead[R]{\small\sffamily Курсовой проект}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newcommand{\parttitle}[1]{\vspace{3pt}{\Large\sffamily\bfseries\color{accent}#1}\par\vspace{5pt}}
+\newcommand{\sub}[1]{\par\vspace{4pt}\textbf{#1}\par}
+\usepackage{graphicx,booktabs,tabularx}
+\begin{document}
+\fontsize{10.3}{11.7}\selectfont
+\setlength{\parskip}{2pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\parttitle{Стоит ли доставке пиццы беречь рекламный бюджет к ужину?}
+Пусть для доставки переход на сайт с 17 до 21 часа вдвое ценнее обычного. Проверим, когда выгоднее покупать клики при одном бюджете на всю кампанию. Предпочтения доставки задаём сами, ход торгов берём из BAT.
+
+\sub{Что покупает рекламодатель}
+Эпизод --- кампания из $T$ часов. Перед ставкой известны время, остаток $B_t$ и история торгов. Автобиддер выбирает ставку $b_t$ за контакт, затем среда возвращает ожидаемые клики $k_t$, контакты $c_t$ и расход $s_t$. В аукционе первой цены BAT исходы берутся по выигранным ценовым интервалам; расход до ограничения бюджетом равен $b_tc_t$. Если средств не хватает, среда BAT пропорционально уменьшает расход, клики и контакты последнего часа.
+\[
+ B_{t+1}=B_t-s_t,\quad 0\le s_t\le B_t,\qquad
+ Q=\sum_{t=1}^{T} w_t k_t\longrightarrow\max,\qquad
+ w_t=\begin{cases}2,&17\le h_t<21,\\1,&\text{иначе.}\end{cases}
+\]
+\sub{Эксперимент}
+Из BAT-FPA берём целые кампании в порядке старта: 963 для обучения, 321 для настройки и все 1\,285 из авторского теста. Часы идут в исходном порядке; перед новой кампанией бюджет и история сбрасываются. Даты разных кампаний пересекаются. Проверяем перенос на другие кампании того же рынка. Вечернее окно задано в UTC.
+\par На train оценили профиль: сколько прогнозных кликов доступно за активный час кампании. Ровный план даёт каждому часу одинаковую долю бюджета, второй --- долю по профилю, третий удваивает вес вечерних часов и нормирует доли. Ставка контроллера равна $rB\exp\{k(F_t-S_t/B)\}$, где $F_t$ --- плановая доля расходов к началу часа, $S_t$ --- уже потраченная сумма. На validation у всех трёх победили $r=0{,}1$ и $k=5$; на test меняется только план. Ориентиры --- постоянная ставка и штатный LinearBidder (ALM) из BAT.
+\sub{Результат на отложенных кампаниях}
+\centerline{\includegraphics[width=\linewidth]{results/figure.pdf}}
+{\small\centering
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Правило & Баллы $Q$ & Все клики & Вечерние & Бюджет, \% & CPC \\
+\midrule
+Постоянная ставка & 28,37 & 23,78 & 4,59 & 23,1 & 6,97 \\
+LinearBidder по умолчанию & 29,25 & 24,11 & 5,13 & 98,1 & 29,23 \\
+Ровный темп & 35,06 & 29,54 & 5,52 & 62,3 & 15,15 \\
+По трафику & 35,41 & 29,68 & 5,73 & 61,5 & 14,89 \\
+По трафику и цене клика & \textbf{35,44} & 29,63 & 5,80 & 62,3 & 15,10 \\
+\bottomrule
+\end{tabular}\par}
+{\small Баллы и клики --- в среднем за кампанию. CPC --- суммарный расход на клик в единицах BAT.}\par
+\textbf{Что изменилось.} На 100 кампаний вечерний план дал на 27,8 вечернего клика больше ровного и потерял 18,1 дневного. Выигрыш --- 37,5 балла (парный 95\%-й интервал по объявлениям: от 29,6 до 46,3). Превышений бюджета с точностью симулятора нет. По сравнению с планом по трафику выигрыш всего 2,7 балла на 100 кампаний (от $-1{,}7$ до 7,1). Основную прибавку объясняет почасовой профиль кликов. Разница между двумя планами по трафику меняет знак при цене вечернего клика около 1,62 дневного. Это точечная оценка для полученных ставок. Заказы и выручку BAT не измеряет.
+
+{\small \textbf{Минимум за три недели выполнен:} в ноутбуке загрузка данных, симулятор, базовые правила, проверка надбавки и графики.}
+\par\smallskip
+{\small \textbf{На что опираемся.} \href{https://arxiv.org/abs/2505.08485}{Khirianova и др.} описывают BAT и LinearBidder. \href{https://arxiv.org/abs/2202.05881}{Kumar и др.} строят план расхода по истории, \href{https://arxiv.org/abs/1506.05851}{Xu и др.} регулируют участие в торгах, \href{https://arxiv.org/abs/1603.01055}{Zhang и др.} --- ставки по обратной связи. \href{https://arxiv.org/abs/1905.10928}{Yang и др.} различают ограничения бюджета и цены результата. \href{https://github.com/mariklolik/dinner-hour-autobidding}{Данные, ноутбук, протокол и разбор 12 работ}.}
+\end{document}
